@@ -60,6 +60,18 @@ def _pre_model_hook(state: dict) -> dict:
     return {"llm_input_messages": [SystemMessage(content=SYSTEM_PROMPT)] + sanitized}
 
 
-llm = ChatXAI(api_key=XAI_API_KEY, model=MODEL_NAME, temperature=TEMPERATURE)
+def build_dental_graph(
+    api_key: str | None = None,
+    model_name: str | None = None,
+    temperature: float | None = None,
+):
+    """Build a compiled LangGraph ReAct agent for dental appointments."""
+    llm = ChatXAI(
+        api_key=api_key if api_key is not None else XAI_API_KEY,
+        model=model_name or MODEL_NAME,
+        temperature=TEMPERATURE if temperature is None else temperature,
+    )
+    return create_react_agent(model=llm, tools=TOOLS, pre_model_hook=_pre_model_hook)
 
-dental_graph = create_react_agent(model=llm, tools=TOOLS, pre_model_hook=_pre_model_hook)
+
+dental_graph = build_dental_graph() if XAI_API_KEY else None

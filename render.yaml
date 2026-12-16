@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: dental-appointment-assistant
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: streamlit run app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true
+    envVars:
+      - key: XAI_API_KEY
+        sync: false
+      - key: MODEL_NAME
+        value: grok-4
+      - key: TEMPERATURE
+        value: "0"
