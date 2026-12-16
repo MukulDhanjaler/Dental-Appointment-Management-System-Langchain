@@ -509,12 +509,20 @@ else:
         filtered = df_view.copy()
         if spec_filter != "All":
             filtered = filtered[filtered["specialization"] == spec_filter]
-        if status_filter == "Available Only":
+
+        patient_query = patient_search.strip()
+        if patient_query:
+            # Patient ID searches always look up booked appointments across all statuses
+            filtered = filtered[filtered["patient_to_attend"] == patient_query]
+            if status_filter == "Available Only":
+                st.info(
+                    f"Showing all booked appointments for Patient ID `{patient_query}` "
+                    "(ignoring the 'Available Only' filter)."
+                )
+        elif status_filter == "Available Only":
             filtered = filtered[filtered["is_available"]]
         elif status_filter == "Booked Only":
             filtered = filtered[~filtered["is_available"]]
-        if patient_search.strip():
-            filtered = filtered[filtered["patient_to_attend"] == patient_search.strip()]
 
         st.caption(f"Showing {min(len(filtered), 200)} of {len(filtered):,} matching rows")
         st.dataframe(filtered.head(200), use_container_width=True, hide_index=True)
