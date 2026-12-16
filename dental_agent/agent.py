@@ -110,8 +110,6 @@ def build_dental_graph(
         model_name=model_name,
         temperature=temperature,
     )
-    if prov == "gemini":
-        return create_react_agent(model=llm, tools=TOOLS, prompt=SYSTEM_PROMPT)
     return create_react_agent(model=llm, tools=TOOLS, pre_model_hook=_pre_model_hook)
 
 

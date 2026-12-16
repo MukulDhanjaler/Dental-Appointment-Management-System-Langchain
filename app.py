@@ -10,6 +10,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 load_dotenv()
 
 from dental_agent.agent import build_dental_graph
+from dental_agent.utils import sanitize_messages
 from dental_agent.config.settings import (
     PROVIDER_CONFIGS,
     TEMPERATURE,
@@ -77,7 +78,7 @@ def _detect_default_provider() -> str:
 
 
 @st.cache_resource
-def _get_graph(provider: str, api_key: str, model_name: str, temperature: float):
+def _get_graph(provider: str, api_key: str, model_name: str, temperature: float, version: str = "v3"):
     """Cache the compiled LangGraph instance per provider/credential/model tuple."""
     return build_dental_graph(
         provider=provider,
@@ -466,7 +467,10 @@ if view == "💬 Appointment Chat":
                 with st.chat_message("assistant"):
                     with st.spinner("Checking schedule and processing request..."):
                         try:
-                            graph = _get_graph(provider, api_key, selected_model, TEMPERATURE)
+                            st.session_state.lc_history = sanitize_messages(
+                                st.session_state.lc_history
+                            )
+                            graph = _get_graph(provider, api_key, selected_model, TEMPERATURE, "v3")
                             result = graph.invoke(
                                 {"messages": st.session_state.lc_history},
                                 config={"recursion_limit": 20},
