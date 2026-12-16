@@ -18,8 +18,8 @@ PROVIDER_CONFIGS = {
     "gemini": {
         "label": "Google Gemini (Free API Key)",
         "env_var": "GEMINI_API_KEY",
-        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
-        "default_model": "gemini-2.5-flash",
+        "base_url": None,
+        "default_model": "gemini-3-flash-preview",
         "signup_url": "https://aistudio.google.com/apikey",
     },
     "openrouter": {

@@ -1,3 +1,4 @@
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_openai import ChatOpenAI
 from langchain_xai import ChatXAI
 from langchain_core.messages import SystemMessage
@@ -82,6 +83,8 @@ def create_chat_model(
 
     if prov == "xai":
         return ChatXAI(api_key=key, model=model, temperature=temp)
+    if prov == "gemini":
+        return ChatGoogleGenerativeAI(api_key=key, model=model, temperature=temp)
 
     kwargs = {
         "api_key": key,
@@ -100,12 +103,15 @@ def build_dental_graph(
     provider: str = LLM_PROVIDER,
 ):
     """Build a compiled LangGraph ReAct agent for dental appointments."""
+    prov = (provider or LLM_PROVIDER).lower().strip()
     llm = create_chat_model(
-        provider=provider,
+        provider=prov,
         api_key=api_key,
         model_name=model_name,
         temperature=temperature,
     )
+    if prov == "gemini":
+        return create_react_agent(model=llm, tools=TOOLS, prompt=SYSTEM_PROMPT)
     return create_react_agent(model=llm, tools=TOOLS, pre_model_hook=_pre_model_hook)
 
 
