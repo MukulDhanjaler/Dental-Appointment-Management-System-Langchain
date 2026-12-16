@@ -1,8 +1,15 @@
+from langchain_openai import ChatOpenAI
 from langchain_xai import ChatXAI
 from langchain_core.messages import SystemMessage
 from langgraph.prebuilt import create_react_agent
 
-from dental_agent.config.settings import XAI_API_KEY, MODEL_NAME, TEMPERATURE
+from dental_agent.config.settings import (
+    LLM_PROVIDER,
+    MODEL_NAME,
+    PROVIDER_CONFIGS,
+    TEMPERATURE,
+    get_api_key_for_provider,
+)
 from dental_agent.utils import sanitize_messages
 from dental_agent.tools.csv_reader import (
     get_available_slots,
@@ -52,7 +59,7 @@ def _pre_model_hook(state: dict) -> dict:
     """
     Runs as a dedicated graph node before every LLM call in the react loop.
 
-    xAI (grok) API rejects any message with empty/null content.
+    Some LLM APIs (such as xAI Grok) reject messages with empty/null content.
     This hook sanitizes all message types and prepends the system prompt,
     returning them via `llm_input_messages` so the stored state is never mutated.
     """
@@ -60,18 +67,51 @@ def _pre_model_hook(state: dict) -> dict:
     return {"llm_input_messages": [SystemMessage(content=SYSTEM_PROMPT)] + sanitized}
 
 
-def build_dental_graph(
+def create_chat_model(
+    provider: str = LLM_PROVIDER,
     api_key: str | None = None,
     model_name: str | None = None,
     temperature: float | None = None,
 ):
+    """Instantiate a tool-calling LangChain chat model for the chosen provider."""
+    prov = (provider or LLM_PROVIDER).lower().strip()
+    cfg = PROVIDER_CONFIGS.get(prov, PROVIDER_CONFIGS["groq"])
+    key = api_key if api_key is not None else get_api_key_for_provider(prov)
+    model = model_name or cfg["default_model"]
+    temp = TEMPERATURE if temperature is None else temperature
+
+    if prov == "xai":
+        return ChatXAI(api_key=key, model=model, temperature=temp)
+
+    kwargs = {
+        "api_key": key,
+        "model": model,
+        "temperature": temp,
+    }
+    if cfg.get("base_url"):
+        kwargs["base_url"] = cfg["base_url"]
+    return ChatOpenAI(**kwargs)
+
+
+def build_dental_graph(
+    api_key: str | None = None,
+    model_name: str | None = None,
+    temperature: float | None = None,
+    provider: str = LLM_PROVIDER,
+):
     """Build a compiled LangGraph ReAct agent for dental appointments."""
-    llm = ChatXAI(
-        api_key=api_key if api_key is not None else XAI_API_KEY,
-        model=model_name or MODEL_NAME,
-        temperature=TEMPERATURE if temperature is None else temperature,
+    llm = create_chat_model(
+        provider=provider,
+        api_key=api_key,
+        model_name=model_name,
+        temperature=temperature,
     )
     return create_react_agent(model=llm, tools=TOOLS, pre_model_hook=_pre_model_hook)
 
 
-dental_graph = build_dental_graph() if XAI_API_KEY else None
+_default_key = get_api_key_for_provider(LLM_PROVIDER)
+dental_graph = (
+    build_dental_graph(provider=LLM_PROVIDER, api_key=_default_key, model_name=MODEL_NAME)
+    if _default_key
+    else None
+)
