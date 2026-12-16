@@ -8,12 +8,14 @@ def _load_df() -> pd.DataFrame:
     df.columns = df.columns.str.strip()
     df["is_available"] = df["is_available"].astype(str).str.upper() == "TRUE"
     df["date_slot"] = pd.to_datetime(df["date_slot"], format="mixed", dayfirst=False)
-    df["doctor_name"] = df["doctor_name"].str.lower().str.strip()
-    df["specialization"] = df["specialization"].str.lower().str.strip()
+    df["doctor_name"] = df["doctor_name"].fillna("").astype(str).str.lower().str.strip()
+    df["specialization"] = df["specialization"].fillna("").astype(str).str.lower().str.strip()
     df["patient_to_attend"] = (
         df["patient_to_attend"]
+        .fillna("")
         .astype(str)
         .str.strip()
+        .replace({"nan": "", "NaN": "", "<NA>": "", "None": ""})
         .str.replace(r"\.0$", "", regex=True)  # 1000082.0 → 1000082
     )
     return df
