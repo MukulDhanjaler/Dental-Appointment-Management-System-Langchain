@@ -426,10 +426,6 @@ view = st.radio(
 
 if view == "💬 Appointment Chat":
     st.header("Dental Appointment Management System")
-    st.write(
-        "Ask about open slots, look up patient appointments, or book, cancel, "
-        "and reschedule visits. Works immediately in **Demo Mode** or with a **free Groq / Gemini API key**."
-    )
 
     for msg in st.session_state.messages:
         with st.chat_message(msg["role"]):
